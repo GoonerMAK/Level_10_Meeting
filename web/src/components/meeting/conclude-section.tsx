@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MeetingState } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { useMeetingSummary, useRateMeeting } from "@/lib/api/meetings";
+import { useMeetingSummary, usePendingRating, useRateMeeting } from "@/lib/api/meetings";
 import { formatRating } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -50,8 +50,13 @@ function Ratings({ meeting }: { meeting: MeetingState }) {
   const me = useCurrentUser();
   const { canChange, members } = useTeamContext();
   const isObserver = (userId: string) => members.some((member) => member.id === userId && member.role === "observer");
+  const pendingRating = usePendingRating(meeting.id);
   const raters = meeting.attendees.filter((attendee) => !isObserver(attendee.id));
-  const ratingOf = (userId: string) => meeting.ratings.find((entry) => entry.user.id === userId)?.rating ?? null;
+  const savedRatingOf = (userId: string) => meeting.ratings.find((entry) => entry.user.id === userId)?.rating ?? null;
+  const ratingOf = (userId: string) => (userId === me.id && pendingRating !== null ? pendingRating : savedRatingOf(userId));
+  const otherRatings = meeting.ratings.filter((entry) => entry.user.id !== me.id).map((entry) => entry.rating);
+  const ratingCount = pendingRating === null ? meeting.ratings.length : otherRatings.length + 1;
+  const average = pendingRating === null ? meeting.rating : averageOf([...otherRatings, pendingRating]);
   const waitingOn = raters.filter((rater) => ratingOf(rater.id) === null);
   const canRate = canChange && meeting.attendees.some((attendee) => attendee.id === me.id);
 
@@ -62,10 +67,10 @@ function Ratings({ meeting }: { meeting: MeetingState }) {
       actions={
         <p className="text-right">
           <span className="block text-3xl font-semibold tabular-nums">
-            {meeting.rating === null ? "–" : formatRating(meeting.rating)}
+            {average === null ? "–" : formatRating(average)}
           </span>
           <span className="text-xs text-muted-foreground">
-            {meeting.rating === null ? "No ratings yet" : `Average of ${meeting.ratings.length}`}
+            {average === null ? "No ratings yet" : `Average of ${ratingCount}`}
           </span>
         </p>
       }
@@ -102,11 +107,12 @@ function Ratings({ meeting }: { meeting: MeetingState }) {
   );
 }
 
-function RatingPicker({ meeting, current }: { meeting: MeetingState; current: number | null }) {
-  const rateMeeting = useRateMeeting(meeting.team_id);
+const averageOf = (ratings: number[]): number => ratings.reduce((sum, rating) => sum + rating, 0) / ratings.length;
 
-  const rate = (rating: number) =>
-    rateMeeting.mutate({ meetingId: meeting.id, rating }, { onError: (error) => toast.error(errorMessage(error)) });
+function RatingPicker({ meeting, current }: { meeting: MeetingState; current: number | null }) {
+  const rateMeeting = useRateMeeting(meeting.team_id, meeting.id);
+
+  const rate = (rating: number) => rateMeeting({ rating }, { onError: (error) => toast.error(errorMessage(error)) });
 
   return (
     <div role="group" aria-label="Your rating" className="grid grid-cols-10 gap-1.5">
@@ -117,7 +123,6 @@ function RatingPicker({ meeting, current }: { meeting: MeetingState; current: nu
           size="lg"
           variant={rating === current ? "default" : "outline"}
           aria-pressed={rating === current}
-          disabled={rateMeeting.isPending}
           onClick={() => rate(rating)}
           className="px-0 tabular-nums"
         >

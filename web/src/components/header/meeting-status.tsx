@@ -50,7 +50,7 @@ export function MeetingStatus({ teamId }: { teamId: string }) {
     });
 
   return (
-    <Button size="sm" onClick={start} disabled={startMeeting.isPending}>
+    <Button size="sm" onClick={start} loading={startMeeting.isPending}>
       Start meeting
     </Button>
   );

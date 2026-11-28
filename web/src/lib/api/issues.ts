@@ -22,8 +22,13 @@ function useRefreshIssues(teamId: string) {
 export function useCreateIssue(teamId: string) {
   const refresh = useRefreshIssues(teamId);
   return useMutation({
-    mutationFn: (body: { title: string; priority: number | null }) =>
-      readData(api.POST("/api/teams/{team_id}/issues", { params: { path: { team_id: teamId } }, body })),
+    mutationFn: ({ idempotencyKey, ...body }: { title: string; priority: number | null; idempotencyKey: string }) =>
+      readData(
+        api.POST("/api/teams/{team_id}/issues", {
+          params: { path: { team_id: teamId }, header: { "Idempotency-Key": idempotencyKey } },
+          body,
+        }),
+      ),
     onSuccess: refresh,
   });
 }
@@ -54,10 +59,20 @@ export function useSolveIssue(teamId: string) {
 export function useAddTodo(teamId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ issueId, title, ownerId }: { issueId: string; title: string; ownerId: string }) =>
+    mutationFn: ({
+      issueId,
+      title,
+      ownerId,
+      idempotencyKey,
+    }: {
+      issueId: string;
+      title: string;
+      ownerId: string;
+      idempotencyKey: string;
+    }) =>
       readData(
         api.POST("/api/issues/{issue_id}/todos", {
-          params: { path: { issue_id: issueId } },
+          params: { path: { issue_id: issueId }, header: { "Idempotency-Key": idempotencyKey } },
           body: { title, owner_id: ownerId },
         }),
       ),

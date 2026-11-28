@@ -22,6 +22,7 @@ import {
 import type { Issue, TodoOwner } from "@/lib/api/client";
 import { useAddTodo } from "@/lib/api/issues";
 import { showServerErrors } from "@/lib/forms";
+import { useSubmitOnce } from "@/lib/submit-once";
 import { titleSchema } from "@/lib/validation";
 
 const addTodoSchema = z.object({
@@ -39,6 +40,7 @@ export function AddTodoForm({ issue }: { issue: Issue }) {
   const me = useCurrentUser();
   const { teamId, todoOwners } = useTeamContext();
   const addTodo = useAddTodo(teamId);
+  const submitOnce = useSubmitOnce();
   const defaultOwner = todoOwners.some((owner) => owner.id === me.id) ? me.id : "";
   const form = useForm<AddTodoForm>({
     resolver: zodResolver(addTodoSchema),
@@ -48,18 +50,23 @@ export function AddTodoForm({ issue }: { issue: Issue }) {
   const titleId = `todo-title-${issue.id}`;
   const ownerId = `todo-owner-${issue.id}`;
 
-  const submit = form.handleSubmit((values) =>
+  const submit = form.handleSubmit((values) => {
+    const idempotencyKey = submitOnce.start();
+    if (!idempotencyKey) {
+      return;
+    }
     addTodo.mutate(
-      { issueId: issue.id, title: values.title, ownerId: values.ownerId },
+      { issueId: issue.id, title: values.title, ownerId: values.ownerId, idempotencyKey },
       {
         onSuccess: (todo) => {
           form.reset({ title: "", ownerId: values.ownerId });
           toast.success("To-Do added", { description: `${todo.title} · ${todo.owner.name}` });
         },
         onError: (error) => showServerErrors(form, error, { title: "title", owner_id: "ownerId" }),
+        onSettled: (_todo, error) => submitOnce.finish(error),
       },
-    ),
-  );
+    );
+  });
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
@@ -92,7 +99,7 @@ export function AddTodoForm({ issue }: { issue: Issue }) {
           <FieldError errors={[errors.root?.server]} />
         </Field>
       </FieldGroup>
-      <Button type="submit" variant="outline" className="self-start" disabled={addTodo.isPending}>
+      <Button type="submit" variant="outline" className="self-start" loading={addTodo.isPending}>
         Add To-Do
       </Button>
     </form>

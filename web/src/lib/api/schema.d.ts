@@ -1506,7 +1506,9 @@ export interface operations {
     create_issue_api_teams__team_id__issues_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 team_id: string;
             };
@@ -1840,7 +1842,9 @@ export interface operations {
     add_todo_api_issues__issue_id__todos_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 issue_id: string;
             };

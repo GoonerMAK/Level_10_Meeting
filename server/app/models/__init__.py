@@ -1,6 +1,7 @@
 from app.db.base import Base
 from app.models.activity import ActivityLog
 from app.models.clock import AppClock
+from app.models.idempotency import IdempotencyKey
 from app.models.issues import Issue
 from app.models.meetings import Meeting, MeetingAttendee, MeetingRating
 from app.models.organization import Company, Membership, Team, User
@@ -13,6 +14,7 @@ __all__ = [
     "AppClock",
     "Base",
     "Company",
+    "IdempotencyKey",
     "Issue",
     "Measurable",
     "Meeting",

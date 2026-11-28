@@ -11,6 +11,7 @@ FIELD_MESSAGES = {
     "owner_id": "Choose an owner",
     "user_id": "Choose a user to sign in as",
     "status": "Status must be open or solved",
+    "Idempotency-Key": "Idempotency-Key must be 8 to 64 letters, digits, dots, dashes or underscores",
 }
 
 
