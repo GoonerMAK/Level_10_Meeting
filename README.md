@@ -59,8 +59,8 @@ tools/report.sh > rules_report.json
 APP_NOW=2026-11-18T15:00:00Z tools/report.sh
 ```
 
-- Prints every value from brief 2.6 as JSON, in the format in `assessment/README.md`; logs go to stderr.
-- Builds and drops its own `<db>_report` database, so it needs Postgres and a role that can create databases.
+- Prints every brief 2.6 value as JSON (format: `assessment/README.md`); logs go to stderr.
+- Uses a throwaway `<db>_report` database; needs Postgres with create-database rights.
 
 ## Assumptions
 
@@ -80,5 +80,5 @@ APP_NOW=2026-11-18T15:00:00Z tools/report.sh
 
 ## AI tools
 
-- **Harness:** Claude Code in local and cloud sessions, with my [mak-kit](https://github.com/GoonerMAK/mak-kit) plugin and the [caveman](https://github.com/JuliusBrussee/caveman) plugin ([settings.json](.claude/settings.json)).
-- **Where:** GitHub issue planning, competitive stack analysis, reading the brief and library docs, then code, tests, browser checks and PR descriptions. I made the calls in [DECISIONS.md](DECISIONS.md) and reviewed every diff before it was committed.
+- **Harness:** Claude Code in local and cloud sessions, with my [mak-kit](https://github.com/GoonerMAK/mak-kit) plugin ([settings.json](.claude/settings.json)).
+- **Where:** GitHub issue planning, competitive stack analysis, reading the brief and library docs, then code, tests, browser checks and PR descriptions. Calls made: [DECISIONS.md](DECISIONS.md).
