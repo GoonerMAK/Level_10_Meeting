@@ -69,6 +69,8 @@ APP_NOW=2026-11-18T15:00:00Z tools/report.sh
 ## Known limitations
 
 - **One server process:** live connections and who's online are held in memory.
+- **Write limit:** each user gets 20 changes per 10 seconds, then 429 with `Retry-After` (`WRITE_LIMIT`, `WRITE_LIMIT_SECONDS`; `0` turns it off). It counts in memory, per process. A flood of refused requests still costs that process CPU; a limit by IP at a proxy would stop it earlier.
+- **Repeated creates:** New Issue and Add To-Do send an `Idempotency-Key`, so a double submit or a retry returns the first Issue or To-Do. Keys are kept for one day.
 - **Sign-out** clears the browser's cookie only; a copied cookie works until it expires (3 idle days, 7 days at most).
 - **Past summaries** are worked out when read, so later edits change them. The fix is described in [DECISIONS.md](DECISIONS.md#5-keeping-past-summaries-unchanged-described-not-built).
 - **Refreshing after a meeting ends** shows "No meeting running" instead of the summary; the summary is still in the API.
