@@ -21,6 +21,7 @@ class Todo(Timestamps, Base):
     owner_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     due_date: Mapped[date] = mapped_column(Date, index=True)
     done_at: Mapped[datetime | None] = mapped_column(UtcTimestamp)
+    deleted_at: Mapped[datetime | None] = mapped_column(UtcTimestamp)
     source_issue_id: Mapped[str | None] = mapped_column(ForeignKey("issues.id", ondelete="SET NULL"), index=True)
 
     owner: Mapped["User"] = relationship()

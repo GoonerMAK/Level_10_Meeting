@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import date, timedelta
 from uuid import uuid4
 
 from sqlalchemy import or_, select
@@ -19,11 +19,14 @@ from app.modules.teams.service import can_own_todos, company_clock, get_changeab
 from app.modules.todos.schemas import TodoList, TodoOut
 
 TODO_DETAILS = (selectinload(Todo.owner), selectinload(Todo.source_issue))
+NOT_DELETED = Todo.deleted_at.is_(None)
 DUE_AFTER = timedelta(days=7)
 
 
 async def todo_out(session: AsyncSession, todo_id: str, clock: CompanyClock) -> TodoOut:
-    todo = await session.scalar(select(Todo).where(Todo.id == todo_id).options(*TODO_DETAILS))
+    todo = await session.scalar(
+        select(Todo).where(Todo.id == todo_id).options(*TODO_DETAILS).execution_options(populate_existing=True)
+    )
     if todo is None:
         raise NotFound("To-Do not found")
     return TodoOut.from_todo(todo, clock)
@@ -35,19 +38,30 @@ async def list_todos(session: AsyncSession, current_user: CurrentUser, team_id: 
     shown = (
         await session.scalars(
             select(Todo)
-            .where(Todo.team_id == team_id, or_(Todo.done_at.is_(None), Todo.done_at >= clock.start_of_day(week)))
+            .where(
+                Todo.team_id == team_id,
+                NOT_DELETED,
+                or_(Todo.done_at.is_(None), Todo.done_at >= clock.start_of_day(week)),
+            )
             .options(*TODO_DETAILS)
             .order_by(Todo.due_date, Todo.id)
         )
     ).all()
     due_that_week = await session.scalars(
-        select(Todo).where(Todo.team_id == team_id, Todo.due_date.between(week, week + timedelta(days=6)))
+        select(Todo).where(Todo.team_id == team_id, NOT_DELETED, Todo.due_date.between(week, week + timedelta(days=6)))
     )
     return TodoList(
         completion_week=week,
         completion=completion_for_week(due_that_week, week, clock),
         todos=[TodoOut.from_todo(todo, clock) for todo in shown],
     )
+
+
+async def get_changeable_todo(session: AsyncSession, current_user: CurrentUser, todo_id: str) -> Todo:
+    todo = await get_changeable_row(session, current_user, Todo, todo_id, "To-Do")
+    if todo.deleted_at is not None:
+        raise NotFound("To-Do not found")
+    return todo
 
 
 async def ensure_can_own_todos(session: AsyncSession, team_id: str, owner_id: str) -> None:
@@ -108,7 +122,7 @@ async def add_todo_to_issue(
 
 
 async def set_todo_done(session: AsyncSession, current_user: CurrentUser, todo_id: str, done: bool) -> TodoOut:
-    todo = await get_changeable_row(session, current_user, Todo, todo_id, "To-Do")
+    todo = await get_changeable_todo(session, current_user, todo_id)
     previous = todo.done_at
     if done and todo.done_at is None:
         todo.done_at = utc_now()
@@ -119,3 +133,38 @@ async def set_todo_done(session: AsyncSession, current_user: CurrentUser, todo_i
     await session.commit()
     await publish_change(todo.team_id, "todos")
     return await todo_out(session, todo_id, await company_clock(session, todo.team_id))
+
+
+async def update_todo(
+    session: AsyncSession,
+    current_user: CurrentUser,
+    todo_id: str,
+    title: str | None,
+    owner_id: str | None,
+    due_date: date | None,
+) -> TodoOut:
+    todo = await get_changeable_todo(session, current_user, todo_id)
+    changes: list[Changed] = []
+    if owner_id is not None and owner_id != todo.owner_id:
+        await ensure_can_own_todos(session, todo.team_id, owner_id)
+        changes.append(("owner_id", todo.owner_id, owner_id))
+        todo.owner_id = owner_id
+    if title is not None and title != todo.title:
+        changes.append(("title", todo.title, title))
+        todo.title = title
+    if due_date is not None and due_date != todo.due_date:
+        changes.append(("due_date", todo.due_date, due_date))
+        todo.due_date = due_date
+    if changes:
+        record_todo(session, current_user, todo, AuditAction.UPDATED, changes)
+    await session.commit()
+    await publish_change(todo.team_id, "todos")
+    return await todo_out(session, todo_id, await company_clock(session, todo.team_id))
+
+
+async def delete_todo(session: AsyncSession, current_user: CurrentUser, todo_id: str) -> None:
+    todo = await get_changeable_todo(session, current_user, todo_id)
+    todo.deleted_at = utc_now()
+    record_todo(session, current_user, todo, AuditAction.DELETED, [("deleted_at", None, todo.deleted_at)])
+    await session.commit()
+    await publish_change(todo.team_id, "todos")

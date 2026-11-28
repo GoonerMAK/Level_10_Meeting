@@ -11,6 +11,7 @@ test("the facilitator advances the agenda and the second browser follows", async
   const ellis = await signedIn(browser, "Ellis Evans");
 
   await blake.getByRole("button", { name: "Start meeting" }).click();
+  await blake.getByRole("dialog", { name: "Start the meeting for everyone?" }).getByRole("button", { name: "Start meeting" }).click();
   await expect(sectionHeading(blake, "Scorecard")).toBeVisible();
 
   await ellis.getByRole("link", { name: "Join meeting · Scorecard" }).click(FOLLOWS_WITHIN);

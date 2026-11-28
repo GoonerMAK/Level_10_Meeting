@@ -12,13 +12,13 @@ import { ConcludeSection } from "@/components/meeting/conclude-section";
 import { FacilitatorControls } from "@/components/meeting/facilitator-controls";
 import { MeetingSummaryView } from "@/components/meeting/meeting-summary";
 import { SectionTimer } from "@/components/meeting/section-timer";
+import { StartMeetingButton } from "@/components/meeting/start-meeting-button";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ScorecardSection } from "@/components/scorecard/scorecard-section";
 import { useTeamContext } from "@/components/team/team-context";
-import { Button } from "@/components/ui/button";
 import type { MeetingState } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { useJoinMeeting, useStartMeeting } from "@/lib/api/meetings";
+import { useJoinMeeting } from "@/lib/api/meetings";
 import { useActiveMeeting } from "@/lib/api/teams";
 import { SECTION_LABELS, type MeetingSection } from "@/lib/meeting-clock";
 
@@ -116,19 +116,12 @@ function SectionContent({ meeting, section }: { meeting: MeetingState; section: 
 
 function NoMeeting() {
   const { teamId, teamName, canChange } = useTeamContext();
-  const startMeeting = useStartMeeting(teamId);
 
   return (
     <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-6">
       <h1 className="text-2xl font-semibold">No meeting running for {teamName}</h1>
       {canChange ? (
-        <Button
-          size="lg"
-          loading={startMeeting.isPending}
-          onClick={() => startMeeting.mutate(undefined, { onError: (error) => toast.error(errorMessage(error)) })}
-        >
-          Start meeting
-        </Button>
+        <StartMeetingButton teamId={teamId} size="lg" />
       ) : (
         <p className="text-sm text-muted-foreground">
           This page joins the meeting as soon as an Admin or Team Member starts it.

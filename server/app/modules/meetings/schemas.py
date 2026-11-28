@@ -74,5 +74,9 @@ class NextSection(BaseModel):
     from_section: MeetingSection
 
 
+class PreviousSection(BaseModel):
+    from_section: MeetingSection
+
+
 class RatingUpdate(BaseModel):
     rating: Annotated[int, Field(ge=1, le=10)]

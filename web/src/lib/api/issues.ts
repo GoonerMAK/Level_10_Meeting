@@ -42,6 +42,15 @@ export function useSetPriority(teamId: string) {
   });
 }
 
+export function useRenameIssue(teamId: string) {
+  const refresh = useRefreshIssues(teamId);
+  return useMutation({
+    mutationFn: ({ issueId, title }: { issueId: string; title: string }) =>
+      readData(api.PATCH("/api/issues/{issue_id}", { params: { path: { issue_id: issueId } }, body: { title } })),
+    onSuccess: refresh,
+  });
+}
+
 export function useSolveIssue(teamId: string) {
   const refresh = useRefreshIssues(teamId);
   return useMutation({

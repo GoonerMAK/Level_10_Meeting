@@ -19,6 +19,11 @@ export const nextSection = (section: MeetingSection): MeetingSection | null => {
   return AGENDA[index + 1]?.section ?? null;
 };
 
+export const previousSection = (section: MeetingSection): MeetingSection | null => {
+  const index = AGENDA.findIndex((item) => item.section === section);
+  return index > 0 ? AGENDA[index - 1].section : null;
+};
+
 export type SectionTime = { overTime: boolean; seconds: number };
 
 export function sectionTime(

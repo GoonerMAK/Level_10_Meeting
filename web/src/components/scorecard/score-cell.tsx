@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { useOpenIssue } from "@/components/team/issue-param";
 import { SCORE_STATUS } from "@/components/team/status";
 import { useTeamContext } from "@/components/team/team-context";
@@ -55,31 +56,47 @@ function MakeIssueButton({ measurable, cell }: ScoreCellProps) {
   const { teamId } = useTeamContext();
   const makeIssue = useMakeIssue(teamId);
   const openIssue = useOpenIssue();
+  const [confirming, setConfirming] = useState(false);
+  const scoreName = `${measurable.name}, week of ${formatDate(cell.week_start)}`;
 
-  const handleClick = () =>
+  const makeIt = () =>
     makeIssue.mutate(
       { measurableId: measurable.id, weekStart: cell.week_start },
       {
-        onSuccess: ({ issue, created }) =>
+        onSuccess: ({ issue, created }) => {
+          setConfirming(false);
           toast.success(created ? "Issue created" : "This score already has an open Issue", {
             description: issue.title,
             action: { label: "Open", onClick: () => openIssue(issue.id) },
-          }),
+          });
+        },
         onError: (error) => toast.error(errorMessage(error)),
       },
     );
 
   return (
+    <>
     <button
       type="button"
-      aria-label={`Make it an Issue: ${measurable.name}, week of ${formatDate(cell.week_start)}`}
+      aria-label={`Make it an Issue: ${scoreName}`}
       title="Make it an Issue"
       disabled={makeIssue.isPending}
-      onClick={handleClick}
+      onClick={() => setConfirming(true)}
       className="absolute top-0.5 right-0.5 rounded-sm p-0.5 text-red-700 opacity-0 transition-opacity group-hover:opacity-100 hover:bg-red-100 focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
     >
       <Flag className="size-3" />
     </button>
+    <ConfirmDialog
+      open={confirming}
+      onOpenChange={setConfirming}
+      title="Make it an Issue?"
+      description={`An Issue for ${scoreName} goes on the team's list. Issues can't be deleted, only solved.`}
+      cancelLabel="Cancel"
+      confirmLabel="Make it an Issue"
+      onConfirm={makeIt}
+      loading={makeIssue.isPending}
+    />
+    </>
   );
 }
 
@@ -102,7 +119,21 @@ function ScoreInput({ measurable, cell, onDone }: ScoreCellProps & { onDone: () 
       return;
     }
     if (form.getValues("value").trim() === "") {
-      onDone();
+      if (cell.value === null) {
+        onDone();
+        return;
+      }
+      saving.current = true;
+      updateScore.mutate(
+        { measurableId: measurable.id, weekStart: cell.week_start, value: null },
+        {
+          onSuccess: onDone,
+          onError: (serverError) => {
+            saving.current = false;
+            showServerErrors(form, serverError, { value: "value" });
+          },
+        },
+      );
       return;
     }
     void form.handleSubmit(({ value }) => {

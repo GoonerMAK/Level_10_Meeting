@@ -1,29 +1,22 @@
 "use client";
 
-import { CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, Circle, Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ErrorState } from "@/components/error-state";
 import { SectionCard } from "@/components/section-card";
 import { useOpenIssue } from "@/components/team/issue-param";
 import { useTeamContext } from "@/components/team/team-context";
+import { EditTodoDialog } from "@/components/todos/edit-todo-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Completion, Todo } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { usePendingDone, useSetTodoDone, useTodos } from "@/lib/api/todos";
+import { useDeleteTodo, usePendingDone, useSetTodoDone, useTodos } from "@/lib/api/todos";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { isDoneOnTimeInClosedWeek } from "@/lib/todo-weeks";
 import { cn } from "@/lib/utils";
@@ -86,8 +79,11 @@ function CompletionBadge({ completion }: { completion: Completion | null }) {
 function TodoRow({ todo, completionWeek }: { todo: Todo; completionWeek: string }) {
   const { teamId, timezone, canChange } = useTeamContext();
   const setDone = useSetTodoDone(teamId, todo.id);
+  const deleteTodo = useDeleteTodo(teamId, todo.id);
   const openIssue = useOpenIssue();
   const [confirmingUndo, setConfirmingUndo] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const done = usePendingDone(todo.id) ?? todo.done_at !== null;
   const sourceIssue = todo.source_issue;
   const checkboxId = `todo-${todo.id}`;
@@ -108,27 +104,43 @@ function TodoRow({ todo, completionWeek }: { todo: Todo; completionWeek: string 
     save(false);
   };
 
+  const remove = () =>
+    deleteTodo.mutate(undefined, {
+      onSuccess: () => {
+        setConfirmingDelete(false);
+        toast.success("To-Do deleted", { description: todo.title });
+      },
+      onError: (error) => toast.error(errorMessage(error)),
+    });
+
   return (
     <div className="flex items-start gap-3 py-2.5">
-      <Dialog open={confirmingUndo} onOpenChange={setConfirmingUndo}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Uncheck a To-Do done on time?</DialogTitle>
-            <DialogDescription>
-              It counts as done on time for its week (due {formatDate(todo.due_date)}). Checking it again later counts
-              as late, so that week&apos;s completion rate drops.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline">Keep it done</Button>
-            </DialogClose>
-            <Button variant="destructive" onClick={undoAnyway}>
-              Uncheck
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <ConfirmDialog
+        open={confirmingUndo}
+        onOpenChange={setConfirmingUndo}
+        title="Uncheck a To-Do done on time?"
+        description={`It counts as done on time for its week (due ${formatDate(todo.due_date)}). Checking it again later counts as late, so that week's completion rate drops.`}
+        cancelLabel="Keep it done"
+        confirmLabel="Uncheck"
+        onConfirm={undoAnyway}
+        destructive
+      />
+      {canChange && (
+        <>
+          <EditTodoDialog todo={todo} open={editing} onOpenChange={setEditing} />
+          <ConfirmDialog
+            open={confirmingDelete}
+            onOpenChange={setConfirmingDelete}
+            title="Delete this To-Do?"
+            description={`${todo.title} leaves the list and no longer counts toward completion.`}
+            cancelLabel="Keep it"
+            confirmLabel="Delete"
+            onConfirm={remove}
+            destructive
+            loading={deleteTodo.isPending}
+          />
+        </>
+      )}
       {canChange ? (
         <Checkbox
           id={checkboxId}
@@ -141,7 +153,7 @@ function TodoRow({ todo, completionWeek }: { todo: Todo; completionWeek: string 
       ) : (
         <Circle aria-label="Not done" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       )}
-      <div className="flex min-w-0 flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <label htmlFor={canChange ? checkboxId : undefined} className={cn(done && "text-muted-foreground line-through")}>
           {todo.title}
         </label>
@@ -165,6 +177,21 @@ function TodoRow({ todo, completionWeek }: { todo: Todo; completionWeek: string 
           )}
         </span>
       </div>
+      {canChange && (
+        <div className="flex shrink-0 gap-1">
+          <Button variant="ghost" size="icon-sm" aria-label={`Edit ${todo.title}`} onClick={() => setEditing(true)}>
+            <Pencil />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={`Delete ${todo.title}`}
+            onClick={() => setConfirmingDelete(true)}
+          >
+            <Trash2 />
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

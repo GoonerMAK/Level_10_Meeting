@@ -52,8 +52,9 @@ class IssueCreate(BaseModel):
     priority: Priority | None = None
 
 
-class PriorityUpdate(BaseModel):
-    priority: Priority | None
+class IssueUpdate(BaseModel):
+    title: Title | None = None
+    priority: Priority | None = None
 
 
 class IssueSolve(BaseModel):

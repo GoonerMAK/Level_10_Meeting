@@ -1,6 +1,8 @@
 from datetime import date
 from decimal import Decimal
 
+from typing import Annotated
+
 from pydantic import BaseModel, Field
 
 from app.calculations.scorecard import ScoreStatus
@@ -42,4 +44,4 @@ class Scorecard(BaseModel):
 
 
 class ScoreUpdate(BaseModel):
-    value: Decimal = Field(max_digits=15, decimal_places=4)
+    value: Annotated[Decimal, Field(max_digits=15, decimal_places=4)] | None

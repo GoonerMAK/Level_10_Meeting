@@ -11,6 +11,7 @@
 | Two clocks: "today" stays on `APP_NOW` while timestamps tick | Timers run and new rows sort, while the rules stay on the brief's date | — | [#3](https://github.com/GoonerMAK/Level_10_Meeting/pull/3) |
 | The clock pauses while the server is stopped | Restarting at `APP_NOW` would send time backwards | — | [#29](https://github.com/GoonerMAK/Level_10_Meeting/pull/29), [#32](https://github.com/GoonerMAK/Level_10_Meeting/pull/32) |
 | Audit trail: who, when and each field's before and after, in the change's transaction | A change and its record can't drift apart | One more write per change | [#47](https://github.com/GoonerMAK/Level_10_Meeting/pull/47), [audit trail](docs/evidence/audit-trail.png) |
+| A deleted To-Do keeps its row with a deleted time | Lists, completion, summaries and the rules report skip it, while the audit trail still names it | One more filter on every To-Do query | [#60](https://github.com/GoonerMAK/Level_10_Meeting/issues/60) |
 
 ## 2. API design
 
@@ -18,7 +19,7 @@
 |---|---|---|---|
 | Another team's data is 404, not 403 | A guessed id looks like a missing one | — | [#2](https://github.com/GoonerMAK/Level_10_Meeting/pull/2), [#13](https://github.com/GoonerMAK/Level_10_Meeting/issues/13), [404s](docs/evidence/not-found-not-forbidden.png) |
 | Role checks live in the services, not the routes | REST and the live connection share them | — | [#2](https://github.com/GoonerMAK/Level_10_Meeting/pull/2), [#13](https://github.com/GoonerMAK/Level_10_Meeting/issues/13), [Observer 403](docs/evidence/observer-refused.png) |
-| Actions are named endpoints (`/solve`, `/done`, `/undo`, `/next`, `/end`) | Each action has its own rule and error, in the brief's words | More routes than one generic status update | [#6](https://github.com/GoonerMAK/Level_10_Meeting/pull/6), [#30](https://github.com/GoonerMAK/Level_10_Meeting/pull/30), [#9](https://github.com/GoonerMAK/Level_10_Meeting/issues/9) |
+| Actions are named endpoints (`/solve`, `/done`, `/undo`, `/next`, `/back`, `/end`) | Each action has its own rule and error, in the brief's words | More routes than one generic status update | [#6](https://github.com/GoonerMAK/Level_10_Meeting/pull/6), [#30](https://github.com/GoonerMAK/Level_10_Meeting/pull/30), [#9](https://github.com/GoonerMAK/Level_10_Meeting/issues/9) |
 | 422 when the request is wrong, 409 when it clashes with current data | The caller knows whether to fix the request or reload, with a plain message either way | — | [#37](https://github.com/GoonerMAK/Level_10_Meeting/pull/37), [#19](https://github.com/GoonerMAK/Level_10_Meeting/issues/19), [422 and 409](docs/evidence/errors-422-409.png) |
 | Every error a route returns is listed in its API docs | The test run fails on an unlisted one, so the docs can't drift | — | [#41](https://github.com/GoonerMAK/Level_10_Meeting/pull/41), [#20](https://github.com/GoonerMAK/Level_10_Meeting/issues/20), [API docs](docs/evidence/api-docs-solve-errors.png) |
 | Signed cookie, no session table, and the web app forwards `/api` | No CORS, and the WebSocket gets the cookie for free | Sign-out can't revoke a copied cookie | [#27](https://github.com/GoonerMAK/Level_10_Meeting/pull/27), [#8](https://github.com/GoonerMAK/Level_10_Meeting/issues/8) |

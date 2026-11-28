@@ -1,6 +1,10 @@
 "use client";
 
-import { CheckCircle2, Circle } from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckCircle2, Circle, Pencil } from "lucide-react";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 
 import { AddTodoForm } from "@/components/issues/add-todo-form";
 import { PriorityBadge } from "@/components/issues/priority-badge";
@@ -9,16 +13,19 @@ import { SolveIssueForm } from "@/components/issues/solve-issue-form";
 import { useSelectedIssue } from "@/components/team/issue-param";
 import { useTeamContext } from "@/components/team/team-context";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Issue } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { useIssues, useSetPriority } from "@/lib/api/issues";
+import { useIssues, useRenameIssue, useSetPriority } from "@/lib/api/issues";
 import { useTodos } from "@/lib/api/todos";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { toPriority, toPriorityChoice } from "@/lib/validation";
+import { showServerErrors } from "@/lib/forms";
+import { titleSchema, toPriority, toPriorityChoice } from "@/lib/validation";
 
 export function IssueDrawer() {
   const { teamId } = useTeamContext();
@@ -62,7 +69,11 @@ function IssueDetails({ issue }: { issue: Issue }) {
           <Badge variant={solved ? "secondary" : "outline"}>{solved ? "Solved" : "Open"}</Badge>
           {(!canChange || solved) && <PriorityBadge priority={issue.priority} />}
         </div>
-        <SheetTitle className="text-lg">{issue.title}</SheetTitle>
+        {canChange && !solved ? (
+          <IssueTitle key={issue.title} teamId={teamId} issue={issue} />
+        ) : (
+          <SheetTitle className="text-lg">{issue.title}</SheetTitle>
+        )}
         <SheetDescription>
           {issue.owner.name} · created {formatDateTime(issue.created_at, timezone)}
           {issue.source && (
@@ -147,5 +158,63 @@ function IssueTodos({ issue }: { issue: Issue }) {
         </ul>
       )}
     </div>
+  );
+}
+
+const renameSchema = z.object({ title: titleSchema });
+type RenameForm = z.infer<typeof renameSchema>;
+
+function IssueTitle({ teamId, issue }: { teamId: string; issue: Issue }) {
+  const renameIssue = useRenameIssue(teamId);
+  const [editing, setEditing] = useState(false);
+  const form = useForm<RenameForm>({ resolver: zodResolver(renameSchema), defaultValues: { title: issue.title } });
+  const error = form.formState.errors.title ?? form.formState.errors.root?.server;
+  const inputId = `rename-${issue.id}`;
+
+  if (!editing) {
+    return (
+      <div className="flex items-start gap-1">
+        <SheetTitle className="text-lg">{issue.title}</SheetTitle>
+        <Button variant="ghost" size="icon-sm" aria-label="Rename this Issue" onClick={() => setEditing(true)}>
+          <Pencil />
+        </Button>
+      </div>
+    );
+  }
+
+  const cancel = () => {
+    form.reset({ title: issue.title });
+    setEditing(false);
+  };
+
+  const submit = form.handleSubmit(({ title }) => {
+    if (title === issue.title) {
+      setEditing(false);
+      return;
+    }
+    renameIssue.mutate(
+      { issueId: issue.id, title },
+      {
+        onSuccess: () => setEditing(false),
+        onError: (serverError) => showServerErrors(form, serverError, { title: "title" }),
+      },
+    );
+  });
+
+  return (
+    <form onSubmit={submit} noValidate className="flex flex-col gap-2">
+      <SheetTitle className="sr-only">{issue.title}</SheetTitle>
+      <FieldLabel htmlFor={inputId}>Issue title</FieldLabel>
+      <Input id={inputId} autoFocus aria-invalid={error ? true : undefined} {...form.register("title")} />
+      {error && <FieldError>{error.message}</FieldError>}
+      <div className="flex gap-2">
+        <Button type="submit" size="sm" loading={renameIssue.isPending}>
+          Save
+        </Button>
+        <Button type="button" size="sm" variant="outline" onClick={cancel}>
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }
