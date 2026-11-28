@@ -22,5 +22,6 @@ export function makeQueryClient(): QueryClient {
       mutations: { retry: false },
     },
   });
+  queryClient.setQueryDefaults(queryKeys.serverClockOffset, { gcTime: Infinity });
   return queryClient;
 }

@@ -34,9 +34,7 @@ export function useLiveTeam({ teamId, enabled }: { teamId: string; enabled: bool
     const connect = () => {
       socket = new WebSocket(liveUrl(teamId));
       socket.onopen = () => {
-        if (attempt > 0) {
-          void queryClient.invalidateQueries({ queryKey: queryKeys.team(teamId) });
-        }
+        void queryClient.invalidateQueries({ queryKey: queryKeys.team(teamId) });
         attempt = 0;
         setStatus("live");
       };
