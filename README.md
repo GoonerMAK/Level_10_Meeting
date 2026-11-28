@@ -30,10 +30,11 @@ tools/test.sh
 - CI runs the same suite on every PR ([ci.yml](.github/workflows/ci.yml)), plus lint, type check, build, the rules report and the `docker compose up` check.
 
 **Fixture and clock strategy**
-- **Database:** each checkout gets its own test database (`level10_test_<checkout hash>`), built fresh per run: migrate, then seed once ([conftest.py#L33](server/tests/conftest.py#L33)).
+- **Database:** each checkout gets its own test database (`level10_test_<checkout hash>`), built fresh per run: migrate, then seed once ([conftest.py#L68](server/tests/conftest.py#L68)).
 - **Clean up:** every test undoes its own changes; the two-at-once tests use separate connections, so they delete the rows they made.
-- **Proof:** at the end of the run, the seeded rows must match how they started, or the run fails and lists what was left behind ([conftest.py#L121](server/tests/conftest.py#L121)). Tests run in random order, so a hidden dependence on order shows up.
-- **Clock:** every test runs on a fixed clock at `APP_NOW` and moves it forward by hand; nothing waits for real time ([conftest.py#L128](server/tests/conftest.py#L128)).
+- **Proof:** at the end of the run, the seeded rows must match how they started, or the run fails and lists what was left behind ([conftest.py#L129](server/tests/conftest.py#L129)). The migration tests that rerun the seed use their own throwaway database, so they can't put back a row another test deleted. Tests run in random order, so a hidden dependence on order shows up.
+- **API docs:** every 4xx a route returns during the run must be listed in that route's API docs, or the run fails and names the route ([conftest.py#L164](server/tests/conftest.py#L164)).
+- **Clock:** every test runs on a fixed clock at `APP_NOW` and moves it forward by hand; nothing waits for real time ([conftest.py#L174](server/tests/conftest.py#L174)).
 
 **Two-browser test**
 - Blake (Team Member) starts the Leadership meeting and Ellis (Observer) joins. Blake moves to IDS, adds an Issue, moves to Conclude, rates 8, then ends it. Ellis's browser shows each section, the new Issue and the 8.0 average within 2 seconds, then the summary with Blake's rating. Ellis never sees Next, End or the rating buttons.

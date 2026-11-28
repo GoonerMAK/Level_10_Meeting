@@ -1,17 +1,8 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
-const TEAM_PAGE = "/teams/team_lead";
+import { signedIn } from "./session";
+
 const FOLLOWS_WITHIN = { timeout: 2_000 };
-
-async function signedIn(browser: Browser, name: string): Promise<Page> {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  await page.goto("/sign-in");
-  await page.getByRole("button", { name }).click();
-  await page.waitForURL(/\/teams\//);
-  await page.goto(TEAM_PAGE);
-  return page;
-}
 
 const sectionHeading = (page: Page, section: string) => page.getByRole("heading", { level: 1, name: section });
 

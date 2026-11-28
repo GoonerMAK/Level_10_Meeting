@@ -30,14 +30,22 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL.render_as_string(hide_password=Fa
 os.environ.setdefault("SESSION_SECRET", "test-session-secret")
 
 
-async def recreate_test_database() -> None:
+async def run_as_admin(*statements: str) -> None:
     admin_url = TEST_DATABASE_URL.set(drivername="postgresql", database="postgres")
     connection = await asyncpg.connect(admin_url.render_as_string(hide_password=False))
     try:
-        await connection.execute(f"DROP DATABASE IF EXISTS {TEST_DATABASE_NAME} WITH (FORCE)")
-        await connection.execute(f"CREATE DATABASE {TEST_DATABASE_NAME}")
+        for statement in statements:
+            await connection.execute(statement)
     finally:
         await connection.close()
+
+
+async def drop_database(name: str) -> None:
+    await run_as_admin(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)")
+
+
+async def recreate_database(name: str) -> None:
+    await run_as_admin(f"DROP DATABASE IF EXISTS {name} WITH (FORCE)", f"CREATE DATABASE {name}")
 
 
 async def execute_sql(statement: str) -> None:
@@ -60,7 +68,7 @@ def alembic_config():
 def migrated_database(alembic_config):
     from alembic import command
 
-    asyncio.run(recreate_test_database())
+    asyncio.run(recreate_database(TEST_DATABASE_NAME))
     command.upgrade(alembic_config, "head")
 
 
@@ -122,6 +130,44 @@ def seeded_rows_stay_unchanged(seeded_database):
     before = asyncio.run(seeded_rows())
     yield
     assert changed_rows(before, asyncio.run(seeded_rows())) == {}, "A test changed the seeded data and didn't undo it"
+
+
+class RecordErrors:
+    def __init__(self, app, returned: set[tuple[str, str, int]]) -> None:
+        self.app = app
+        self.returned = returned
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        async def send_and_record(message) -> None:
+            if message["type"] == "http.response.start" and 400 <= message["status"] < 500:
+                route = scope.get("route")
+                if route is not None and scope["method"] in route.methods:
+                    self.returned.add((scope["method"], route.path, message["status"]))
+            await send(message)
+
+        await self.app(scope, receive, send_and_record)
+
+
+def undocumented(returned: set[tuple[str, str, int]], paths: dict) -> list[str]:
+    return sorted(
+        f"{method} /api{path} {status}"
+        for method, path, status in returned
+        if str(status) not in paths[f"/api{path}"][method.lower()]["responses"]
+    )
+
+
+@pytest.fixture(scope="session", autouse=True)
+def returned_errors_are_documented():
+    from app.main import app
+
+    returned: set[tuple[str, str, int]] = set()
+    app.add_middleware(RecordErrors, returned=returned)
+    yield
+    assert undocumented(returned, app.openapi()["paths"]) == [], "A route returned an error its API docs don't list"
 
 
 @pytest.fixture(autouse=True)

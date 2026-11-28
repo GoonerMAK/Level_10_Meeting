@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from app.core.clock import TickingClock
+from app.core.logs import logger
 from app.db.session import engine
 from app.models import AppClock
 
@@ -33,4 +34,7 @@ async def save_app_time(app_now: datetime, clock: TickingClock) -> None:
 async def keep_saving_app_time(app_now: datetime, clock: TickingClock) -> None:
     while True:
         await asyncio.sleep(SAVE_EVERY_SECONDS)
-        await save_app_time(app_now, clock)
+        try:
+            await save_app_time(app_now, clock)
+        except Exception:
+            logger.exception("Saving the app time failed, trying again shortly")

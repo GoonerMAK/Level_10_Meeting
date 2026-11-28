@@ -1,7 +1,8 @@
-import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { environmentManager, QueryClient } from "@tanstack/react-query";
+import { describe, expect, it, vi } from "vitest";
 
 import type { MeetingState } from "./client";
+import { makeQueryClient } from "../query-client";
 import { storeMeeting } from "./meetings";
 import { queryKeys } from "./query-keys";
 
@@ -53,5 +54,19 @@ describe("storeMeeting", () => {
     const offset = queryClient.getQueryData<number>(queryKeys.serverClockOffset) ?? 0;
     expect(before + offset).toBeLessThanOrEqual(Date.parse(meeting.server_now));
     expect(Date.now() + offset).toBeGreaterThanOrEqual(Date.parse(meeting.server_now));
+  });
+
+  it("keeps the server clock offset while no timer is on screen", () => {
+    environmentManager.setIsServer(() => false);
+    vi.useFakeTimers();
+    try {
+      const queryClient = makeQueryClient();
+      storeMeeting(queryClient, "team-1", meeting);
+      vi.advanceTimersByTime(60 * 60_000);
+      expect(queryClient.getQueryData(queryKeys.serverClockOffset)).toBeTypeOf("number");
+    } finally {
+      vi.useRealTimers();
+      environmentManager.setIsServer(() => typeof window === "undefined");
+    }
   });
 });

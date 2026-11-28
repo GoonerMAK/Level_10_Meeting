@@ -6,6 +6,8 @@ x-server: &server
     DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-level10}:${POSTGRES_PASSWORD:-level10}@db:5432/${POSTGRES_DB:-level10}
     SESSION_SECRET: ${SESSION_SECRET:-dev-only-secret-for-local-demo}
     WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    SLOW_REQUEST_MS: ${SLOW_REQUEST_MS:-500}
 
 services:
   db:
