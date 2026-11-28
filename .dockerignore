@@ -1,9 +1,10 @@
 .git
-.env
+**/.env
 .claude
 .worktrees
 .playwright-mcp
 **/.venv
 **/__pycache__
 **/.pytest_cache
+server/tests
 web
