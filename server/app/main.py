@@ -58,6 +58,8 @@ API_DESCRIPTION = (
     "Each route lists the errors it can return.\n\n"
     f"Each user can make {settings.write_limit} changes every {settings.write_limit_seconds} seconds; "
     "past that, changes return 429 `rate_limited` with a `Retry-After` header. Sign-in and sign-out are not limited.\n\n"
+    "Creating an Issue or a To-Do accepts an `Idempotency-Key` header: a repeat with the same key and body "
+    "returns the first result instead of a copy, for one day.\n\n"
     "The live meeting connection (`/api/live?team_id=...`) is a WebSocket, which this page can't show. "
     "Its messages are described in the README, under "
     "[Live connection](https://github.com/GoonerMAK/Level_10_Meeting#live-connection)."

@@ -13,6 +13,7 @@ from app.core.permissions import CurrentUser
 from app.models import Issue, Todo, User
 from app.models.enums import AuditAction, AuditEntity
 from app.modules.activity.service import Changed, record
+from app.modules.idempotency.service import IdempotentRequest, earlier_entity_id
 from app.modules.live.hub import publish_change
 from app.modules.teams.service import can_own_todos, company_clock, get_changeable_row, readable_team_clock
 from app.modules.todos.schemas import TodoList, TodoOut
@@ -71,13 +72,22 @@ def record_todo(
 
 
 async def add_todo_to_issue(
-    session: AsyncSession, current_user: CurrentUser, issue_id: str, title: str, owner_id: str
+    session: AsyncSession,
+    current_user: CurrentUser,
+    issue_id: str,
+    title: str,
+    owner_id: str,
+    idempotent: IdempotentRequest | None = None,
 ) -> TodoOut:
     issue = await get_changeable_row(session, current_user, Issue, issue_id, "Issue")
     await ensure_can_own_todos(session, issue.team_id, owner_id)
     clock = await company_clock(session, issue.team_id)
+    todo_id = str(uuid4())
+    earlier_id = await earlier_entity_id(session, current_user.id, idempotent, todo_id)
+    if earlier_id:
+        return await todo_out(session, earlier_id, clock)
     todo = Todo(
-        id=str(uuid4()),
+        id=todo_id,
         team_id=issue.team_id,
         title=title,
         owner_id=owner_id,

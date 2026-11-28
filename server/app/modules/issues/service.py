@@ -16,6 +16,7 @@ from app.models import Issue, Measurable
 from app.models.enums import AuditAction, AuditEntity
 from app.modules.activity.service import Changed, record
 from app.modules.issues.schemas import IssueState
+from app.modules.idempotency.service import IdempotentRequest, earlier_entity_id
 from app.modules.live.hub import publish_change
 from app.modules.scorecard.service import ensure_scorecard_week, get_changeable_measurable, get_score_value
 from app.modules.teams.service import company_clock, get_changeable_row, get_changeable_team, get_readable_team
@@ -48,10 +49,19 @@ async def list_issues(session: AsyncSession, current_user: CurrentUser, team_id:
 
 
 async def create_issue(
-    session: AsyncSession, current_user: CurrentUser, team_id: str, title: str, priority: int | None
+    session: AsyncSession,
+    current_user: CurrentUser,
+    team_id: str,
+    title: str,
+    priority: int | None,
+    idempotent: IdempotentRequest | None = None,
 ) -> Issue:
     await get_changeable_team(session, current_user, team_id)
-    issue = Issue(id=str(uuid4()), team_id=team_id, title=title, owner_id=current_user.id, priority=priority)
+    issue_id = str(uuid4())
+    earlier_id = await earlier_entity_id(session, current_user.id, idempotent, issue_id)
+    if earlier_id:
+        return await load_issue(session, earlier_id)
+    issue = Issue(id=issue_id, team_id=team_id, title=title, owner_id=current_user.id, priority=priority)
     session.add(issue)
     record_issue(session, current_user, issue, AuditAction.CREATED, [("title", None, title), ("priority", None, priority)])
     await session.commit()
