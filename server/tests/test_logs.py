@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 
 from app.core.errors import register_error_handlers
 from app.core.logs import JsonFormatter, RequestLog, logger
+from app.db import clock as app_clock
+from app.modules.meetings import service as meetings
 
 
 @pytest.fixture
@@ -88,3 +90,42 @@ def test_a_slow_request_is_logged_as_a_warning(log_lines):
     [line] = log_lines
     assert (line["level"], line["message"], line["status"]) == ("warning", "Slow request", 200)
     assert line["duration_ms"] >= 10
+
+
+def fails_once(runs):
+    async def work(*_args):
+        runs.append(len(runs))
+        if len(runs) == 1:
+            raise ConnectionError("connection was closed in the middle of operation")
+
+    return work
+
+
+def run_briefly(loop):
+    async def run():
+        task = asyncio.create_task(loop())
+        await asyncio.sleep(0.05)
+        task.cancel()
+        await asyncio.gather(task, return_exceptions=True)
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    ("module", "interval", "work", "loop"),
+    [
+        (app_clock, "SAVE_EVERY_SECONDS", "save_app_time", lambda: app_clock.keep_saving_app_time(None, None)),
+        (meetings, "EMPTY_CHECK_EVERY_SECONDS", "end_empty_meetings", meetings.keep_ending_empty_meetings),
+    ],
+    ids=["saving the app time", "ending empty meetings"],
+)
+def test_a_failed_background_job_is_logged_and_runs_again(monkeypatch, log_lines, module, interval, work, loop):
+    runs = []
+    monkeypatch.setattr(module, interval, 0)
+    monkeypatch.setattr(module, work, fails_once(runs))
+
+    run_briefly(loop)
+
+    assert len(runs) > 1
+    [failure] = [line for line in log_lines if line["level"] == "error"]
+    assert "ConnectionError" in failure["error"]

@@ -13,6 +13,7 @@ from app.calculations.scorecard import score_status
 from app.calculations.time import CompanyClock
 from app.core.clock import utc_now
 from app.core.errors import Conflict, Forbidden, NotFound
+from app.core.logs import logger
 from app.core.permissions import CurrentUser, ensure_can_read_team
 from app.core.schemas import UserRef
 from app.db.session import SessionLocal
@@ -183,7 +184,10 @@ async def end_meeting(session: AsyncSession, current_user: CurrentUser, meeting_
 async def keep_ending_empty_meetings() -> None:
     while True:
         await asyncio.sleep(EMPTY_CHECK_EVERY_SECONDS)
-        await end_empty_meetings(utc_now())
+        try:
+            await end_empty_meetings(utc_now())
+        except Exception:
+            logger.exception("Ending empty meetings failed, trying again shortly")
 
 
 async def end_empty_meetings(now: datetime) -> list[str]:
