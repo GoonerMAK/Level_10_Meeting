@@ -15,5 +15,7 @@ export const queryKeys = {
   meetingSummaries: (teamId: string) => ["team", teamId, "meeting-summary"] as const,
   meetingSummary: (teamId: string, meetingId: string, stage: SummaryStage) =>
     ["team", teamId, "meeting-summary", meetingId, stage] as const,
+  meetingRating: (meetingId: string) => ["meeting-rating", meetingId] as const,
+  todoDone: (todoId: string) => ["todo-done", todoId] as const,
   serverClockOffset: ["server-clock-offset"] as const,
 };

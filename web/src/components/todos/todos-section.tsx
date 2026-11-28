@@ -12,7 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Completion, Todo } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { useSetTodoDone, useTodos } from "@/lib/api/todos";
+import { usePendingDone, useSetTodoDone, useTodos } from "@/lib/api/todos";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -73,14 +73,14 @@ function CompletionBadge({ completion }: { completion: Completion | null }) {
 
 function TodoRow({ todo }: { todo: Todo }) {
   const { teamId, timezone, canChange } = useTeamContext();
-  const setDone = useSetTodoDone(teamId);
+  const setDone = useSetTodoDone(teamId, todo.id);
   const openIssue = useOpenIssue();
-  const done = todo.done_at !== null;
+  const done = usePendingDone(todo.id) ?? todo.done_at !== null;
   const sourceIssue = todo.source_issue;
   const checkboxId = `todo-${todo.id}`;
 
   const toggle = (checked: boolean) =>
-    setDone.mutate({ todoId: todo.id, done: checked }, { onError: (error) => toast.error(errorMessage(error)) });
+    setDone({ done: checked }, { onError: (error) => toast.error(errorMessage(error)) });
 
   return (
     <div className="flex items-start gap-3 py-2.5">
@@ -88,7 +88,6 @@ function TodoRow({ todo }: { todo: Todo }) {
         <Checkbox
           id={checkboxId}
           checked={done}
-          disabled={setDone.isPending}
           onCheckedChange={(checked) => toggle(checked === true)}
           className="mt-0.5"
         />

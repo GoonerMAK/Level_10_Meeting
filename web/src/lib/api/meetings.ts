@@ -4,6 +4,7 @@ import { skipToken, useMutation, useQuery, useQueryClient, type QueryClient } fr
 
 import { api, type MeetingState, type Schemas } from "./client";
 import { readData } from "./errors";
+import { useLatestPending, useLatestWins } from "./latest-wins";
 import { queryKeys, type SummaryStage } from "./query-keys";
 
 type MeetingSection = Schemas["MeetingSection"];
@@ -62,12 +63,22 @@ export const useMeetingSummary = (teamId: string, meetingId: string, stage: Summ
       readData(api.GET("/api/meetings/{meeting_id}/summary", { params: { path: { meeting_id: meetingId } } })),
   });
 
-export const useRateMeeting = (teamId: string) =>
-  useMeetingMutation(teamId, ({ meetingId, rating }: { meetingId: string; rating: number }) =>
-    readData(
-      api.PUT("/api/meetings/{meeting_id}/rating", { params: { path: { meeting_id: meetingId } }, body: { rating } }),
-    ),
-  );
+type RatingChoice = { rating: number };
+
+export function useRateMeeting(teamId: string, meetingId: string) {
+  const queryClient = useQueryClient();
+  return useLatestWins({
+    mutationKey: queryKeys.meetingRating(meetingId),
+    request: ({ rating }: RatingChoice) =>
+      readData(
+        api.PUT("/api/meetings/{meeting_id}/rating", { params: { path: { meeting_id: meetingId } }, body: { rating } }),
+      ),
+    onSuccess: (meeting) => storeMeeting(queryClient, teamId, meeting),
+  });
+}
+
+export const usePendingRating = (meetingId: string): number | null =>
+  useLatestPending<RatingChoice>(queryKeys.meetingRating(meetingId))?.rating ?? null;
 
 export const useEndMeeting = (teamId: string) =>
   useMeetingMutation(teamId, (meetingId: string) =>
