@@ -9,6 +9,7 @@ from fastapi.routing import APIRoute
 from app.main import ROUTERS, app
 from app.modules.auth.dependencies import get_current_user
 from app.modules.live.messages import Changed, Hello, MeetingMessage, live_message
+from conftest import undocumented
 
 README = Path(__file__).resolve().parents[2] / "README.md"
 ERROR_SHAPE = "#/components/schemas/ErrorBody"
@@ -52,6 +53,12 @@ def test_each_route_documents_its_errors_in_the_real_shape(route):
     if takes_checked_input(route.dependant):
         assert 422 in errors
     assert set(errors.values()) <= {ERROR_SHAPE}
+
+
+def test_the_docs_check_names_an_error_a_route_returned_but_does_not_list():
+    returned = {("POST", "/issues/{issue_id}/solve", 409), ("POST", "/issues/{issue_id}/solve", 418)}
+
+    assert undocumented(returned, app.openapi()["paths"]) == ["POST /api/issues/{issue_id}/solve 418"]
 
 
 def test_the_framework_default_error_shape_is_gone():
