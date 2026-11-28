@@ -9,3 +9,5 @@ node_modules/
 .next/
 web/test-results/
 web/playwright-report/
+tools/evidence/out/
+tools/evidence/raw/
