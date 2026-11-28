@@ -19,7 +19,7 @@ Brief 2.8, one point per section. Only the calls the brief left open; each links
 
 ## 3. Real-time, meeting state and recovery
 
-- **WebSocket per open team page.** Meeting changes push the full state; list changes push only "changed" and the page refetches, so there's one way to load data ([README](README.md#live-connection), [#31](https://github.com/GoonerMAK/Level_10_Meeting/pull/31)).
+- **WebSocket per open team page.** Meeting changes push the full state; list changes push only "changed" and the page refetches, so there's one way to load data ([Live connection](docs/live-connection.md), [#31](https://github.com/GoonerMAK/Level_10_Meeting/pull/31)).
 - **Postgres owns the meeting.** A reconnect, refresh or late join gets the full state; opening the Meeting page joins, and joining twice is harmless ([#42](https://github.com/GoonerMAK/Level_10_Meeting/pull/42)).
 - **No server ticks:** the state carries the section's end time and the server's now; each browser counts down from its gap to the server, so throttled tabs and wrong clocks agree.
 - **Next names the section it leaves**, so a double click or an old tab can't skip one ([meetings/service.py#L140](server/app/modules/meetings/service.py#L140), [#30](https://github.com/GoonerMAK/Level_10_Meeting/pull/30)).
