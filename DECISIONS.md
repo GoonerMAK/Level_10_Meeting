@@ -35,7 +35,7 @@
 | Next names the section it leaves | A double click or an old tab can't skip a section | That old tab's Next gets a 409 | [#30](https://github.com/GoonerMAK/Level_10_Meeting/pull/30), [#9](https://github.com/GoonerMAK/Level_10_Meeting/issues/9), [old tab 409](docs/evidence/next-names-section.png) |
 | A meeting nobody has open for 30 minutes ends itself; no takeover | A lost facilitator can't block the team, and the brief rules out handoff | — | [#36](https://github.com/GoonerMAK/Level_10_Meeting/pull/36), [#28](https://github.com/GoonerMAK/Level_10_Meeting/issues/28) |
 
-## 4. Make it an Issue without duplicates
+## 4. One Issue per off-track score, even with simultaneous clicks
 
 | Decision | Why | Cost | Refs |
 |---|---|---|---|
