@@ -1,6 +1,7 @@
 "use client";
 
 import { CheckCircle2, Circle } from "lucide-react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { ErrorState } from "@/components/error-state";
@@ -8,12 +9,23 @@ import { SectionCard } from "@/components/section-card";
 import { useOpenIssue } from "@/components/team/issue-param";
 import { useTeamContext } from "@/components/team/team-context";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { Completion, Todo } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
 import { usePendingDone, useSetTodoDone, useTodos } from "@/lib/api/todos";
 import { formatDate, formatDateTime } from "@/lib/format";
+import { isDoneOnTimeInClosedWeek } from "@/lib/todo-weeks";
 import { cn } from "@/lib/utils";
 
 export function TodosSection() {
@@ -34,7 +46,7 @@ export function TodosSection() {
       <ul className="flex flex-col divide-y">
         {todos.data.todos.map((todo) => (
           <li key={todo.id}>
-            <TodoRow todo={todo} />
+            <TodoRow todo={todo} completionWeek={todos.data.completion_week} />
           </li>
         ))}
       </ul>
@@ -71,19 +83,52 @@ function CompletionBadge({ completion }: { completion: Completion | null }) {
   );
 }
 
-function TodoRow({ todo }: { todo: Todo }) {
+function TodoRow({ todo, completionWeek }: { todo: Todo; completionWeek: string }) {
   const { teamId, timezone, canChange } = useTeamContext();
   const setDone = useSetTodoDone(teamId, todo.id);
   const openIssue = useOpenIssue();
+  const [confirmingUndo, setConfirmingUndo] = useState(false);
   const done = usePendingDone(todo.id) ?? todo.done_at !== null;
   const sourceIssue = todo.source_issue;
   const checkboxId = `todo-${todo.id}`;
 
-  const toggle = (checked: boolean) =>
+  const save = (checked: boolean) =>
     setDone({ done: checked }, { onError: (error) => toast.error(errorMessage(error)) });
+
+  const toggle = (checked: boolean) => {
+    if (!checked && isDoneOnTimeInClosedWeek(todo, completionWeek, timezone)) {
+      setConfirmingUndo(true);
+      return;
+    }
+    save(checked);
+  };
+
+  const undoAnyway = () => {
+    setConfirmingUndo(false);
+    save(false);
+  };
 
   return (
     <div className="flex items-start gap-3 py-2.5">
+      <Dialog open={confirmingUndo} onOpenChange={setConfirmingUndo}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Uncheck a To-Do done on time?</DialogTitle>
+            <DialogDescription>
+              It counts as done on time for its week (due {formatDate(todo.due_date)}). Checking it again later counts
+              as late, so that week&apos;s completion rate drops.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button variant="outline">Keep it done</Button>
+            </DialogClose>
+            <Button variant="destructive" onClick={undoAnyway}>
+              Uncheck
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       {canChange ? (
         <Checkbox
           id={checkboxId}
