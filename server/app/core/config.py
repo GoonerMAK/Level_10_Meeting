@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     app_now: datetime = datetime(2026, 11, 11, 15, 0, tzinfo=UTC)
     log_level: str = "INFO"
     slow_request_ms: int = 500
+    write_limit: int = 20
+    write_limit_seconds: int = 10
 
     @field_validator("app_now")
     @classmethod

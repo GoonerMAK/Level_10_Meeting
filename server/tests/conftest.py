@@ -28,6 +28,7 @@ def dev_database_url() -> str:
 TEST_DATABASE_URL = make_url(dev_database_url()).set(database=TEST_DATABASE_NAME)
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL.render_as_string(hide_password=False)
 os.environ.setdefault("SESSION_SECRET", "test-session-secret")
+os.environ.setdefault("WRITE_LIMIT", "0")
 
 
 async def run_as_admin(*statements: str) -> None:

@@ -8,6 +8,8 @@ x-server: &server
     WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
     LOG_LEVEL: ${LOG_LEVEL:-INFO}
     SLOW_REQUEST_MS: ${SLOW_REQUEST_MS:-500}
+    WRITE_LIMIT: ${WRITE_LIMIT:-20}
+    WRITE_LIMIT_SECONDS: ${WRITE_LIMIT_SECONDS:-10}
 
 services:
   db:

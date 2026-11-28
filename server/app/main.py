@@ -13,6 +13,7 @@ from app.core.clock import TickingClock, use_clock
 from app.core.config import settings
 from app.core.error_docs import without_framework_errors
 from app.core.logs import RequestLog, configure_logging
+from app.core.rate_limit import WriteLimit, WriteLimiter
 from app.core.errors import register_error_handlers
 from app.db.clock import keep_saving_app_time, load_app_time, save_app_time
 from app.db.session import engine
@@ -55,6 +56,8 @@ async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
 API_DESCRIPTION = (
     "Every error uses one shape: `{\"error\": {\"code\", \"message\", \"fields\"}}`. "
     "Each route lists the errors it can return.\n\n"
+    f"Each user can make {settings.write_limit} changes every {settings.write_limit_seconds} seconds; "
+    "past that, changes return 429 `rate_limited` with a `Retry-After` header. Sign-in and sign-out are not limited.\n\n"
     "The live meeting connection (`/api/live?team_id=...`) is a WebSocket, which this page can't show. "
     "Its messages are described in the README, under "
     "[Live connection](https://github.com/GoonerMAK/Level_10_Meeting#live-connection)."
@@ -62,6 +65,8 @@ API_DESCRIPTION = (
 
 app = FastAPI(title="Level 10 Meeting API", description=API_DESCRIPTION, lifespan=lifespan)
 configure_logging(settings.log_level)
+write_limiter = WriteLimiter(settings.write_limit, settings.write_limit_seconds)
+app.add_middleware(WriteLimit, limiter=write_limiter)
 app.add_middleware(SessionMiddleware, secret_key=settings.session_secret.get_secret_value(), max_age=SIGN_IN_IDLE_SECONDS)
 app.add_middleware(RequestLog, slow_after_ms=settings.slow_request_ms)
 register_error_handlers(app)
