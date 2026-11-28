@@ -11,7 +11,7 @@ from app.modules.auth.dependencies import get_current_user
 from app.modules.live.messages import Changed, Hello, MeetingMessage, live_message
 from conftest import undocumented
 
-README = Path(__file__).resolve().parents[2] / "README.md"
+LIVE_CONNECTION_DOC = Path(__file__).resolve().parents[2] / "docs" / "live-connection.md"
 ERROR_SHAPE = "#/components/schemas/ErrorBody"
 
 API_ROUTES = [route for router in ROUTERS for route in router.routes if isinstance(route, APIRoute)]
@@ -68,13 +68,13 @@ def test_the_framework_default_error_shape_is_gone():
     assert "ValidationError" not in schemas
 
 
-def readme_live_examples():
-    section = README.read_text(encoding="utf-8").split("## Live connection", 1)[1].split("\n## ", 1)[0]
-    return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", section, re.DOTALL)]
+def live_connection_doc_examples():
+    text = LIVE_CONNECTION_DOC.read_text(encoding="utf-8")
+    return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", text, re.DOTALL)]
 
 
-def test_readme_live_examples_match_the_messages_the_server_sends():
-    examples = readme_live_examples()
+def test_live_connection_doc_examples_match_the_messages_the_server_sends():
+    examples = live_connection_doc_examples()
     parsed = [live_message.validate_python(example) for example in examples]
 
     assert {type(message) for message in parsed} == {Hello, MeetingMessage, Changed}

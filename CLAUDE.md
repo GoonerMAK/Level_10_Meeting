@@ -4,6 +4,7 @@
 |---|---|
 | Setup, tests, assumptions, limitations, AI use | `README.md` |
 | Decision record (brief 2.8), written at the end | `DECISIONS.md` |
+| Live connection messages (examples checked by `server/tests/test_api_docs.py`) | `docs/live-connection.md` |
 | Spec, seed, report format | `assessment/` |
 | Rules report output, checked in CI | `rules_report.json` |
 | CI (server, web, two-browser, compose) | `.github/workflows/ci.yml` |

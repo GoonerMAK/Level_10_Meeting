@@ -61,8 +61,8 @@ API_DESCRIPTION = (
     "Creating an Issue or a To-Do accepts an `Idempotency-Key` header: a repeat with the same key and body "
     "returns the first result instead of a copy, for one day.\n\n"
     "The live meeting connection (`/api/live?team_id=...`) is a WebSocket, which this page can't show. "
-    "Its messages are described in the README, under "
-    "[Live connection](https://github.com/GoonerMAK/Level_10_Meeting#live-connection)."
+    "Its messages are described in "
+    "[Live connection](https://github.com/GoonerMAK/Level_10_Meeting/blob/main/docs/live-connection.md)."
 )
 
 app = FastAPI(title="Level 10 Meeting API", description=API_DESCRIPTION, lifespan=lifespan)
