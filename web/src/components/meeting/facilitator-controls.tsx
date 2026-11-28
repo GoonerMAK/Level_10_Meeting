@@ -30,7 +30,7 @@ export function FacilitatorControls({ meeting, section }: { meeting: MeetingStat
       {following && (
         <Button
           size="lg"
-          disabled={nextSectionMutation.isPending}
+          loading={nextSectionMutation.isPending}
           onClick={() =>
             nextSectionMutation.mutate({ meetingId: meeting.id, fromSection: section }, { onError: showError })
           }
@@ -70,7 +70,7 @@ function EndMeetingButton({ meeting, prominent }: { meeting: MeetingState; promi
           <DialogClose asChild>
             <Button variant="outline">Keep going</Button>
           </DialogClose>
-          <Button variant="destructive" onClick={end} disabled={endMeeting.isPending}>
+          <Button variant="destructive" onClick={end} loading={endMeeting.isPending}>
             End meeting
           </Button>
         </DialogFooter>

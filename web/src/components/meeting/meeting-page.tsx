@@ -124,7 +124,7 @@ function NoMeeting() {
       {canChange ? (
         <Button
           size="lg"
-          disabled={startMeeting.isPending}
+          loading={startMeeting.isPending}
           onClick={() => startMeeting.mutate(undefined, { onError: (error) => toast.error(errorMessage(error)) })}
         >
           Start meeting

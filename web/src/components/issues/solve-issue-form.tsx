@@ -43,7 +43,7 @@ export function SolveIssueForm({ issue }: { issue: Issue }) {
         <FieldError errors={[errors.note]} />
         <FieldError errors={[errors.root?.server]} />
       </Field>
-      <Button type="submit" className="self-start" disabled={solveIssue.isPending}>
+      <Button type="submit" className="self-start" loading={solveIssue.isPending}>
         Solve Issue
       </Button>
     </form>

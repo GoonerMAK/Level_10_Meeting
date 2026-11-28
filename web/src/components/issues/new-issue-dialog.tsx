@@ -23,6 +23,7 @@ import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field
 import { Input } from "@/components/ui/input";
 import { useCreateIssue } from "@/lib/api/issues";
 import { showServerErrors } from "@/lib/forms";
+import { useSubmitOnce } from "@/lib/submit-once";
 import { NO_PRIORITY, priorityChoiceSchema, titleSchema, toPriority } from "@/lib/validation";
 
 const newIssueSchema = z.object({ title: titleSchema, priority: priorityChoiceSchema });
@@ -32,6 +33,7 @@ export function NewIssueDialog() {
   const { teamId } = useTeamContext();
   const [open, setOpen] = useState(false);
   const createIssue = useCreateIssue(teamId);
+  const submitOnce = useSubmitOnce();
   const form = useForm<NewIssueForm>({
     resolver: zodResolver(newIssueSchema),
     defaultValues: { title: "", priority: NO_PRIORITY },
@@ -45,18 +47,23 @@ export function NewIssueDialog() {
     }
   };
 
-  const submit = form.handleSubmit(({ title, priority }) =>
+  const submit = form.handleSubmit(({ title, priority }) => {
+    const idempotencyKey = submitOnce.start();
+    if (!idempotencyKey) {
+      return;
+    }
     createIssue.mutate(
-      { title, priority: toPriority(priority) },
+      { title, priority: toPriority(priority), idempotencyKey },
       {
         onSuccess: (issue) => {
           handleOpenChange(false);
           toast.success("Issue added", { description: issue.title });
         },
         onError: (error) => showServerErrors(form, error, { title: "title", priority: "priority" }),
+        onSettled: (_issue, error) => submitOnce.finish(error),
       },
-    ),
-  );
+    );
+  });
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -105,7 +112,7 @@ export function NewIssueDialog() {
             <Button type="button" variant="outline" onClick={() => handleOpenChange(false)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={createIssue.isPending}>
+            <Button type="submit" loading={createIssue.isPending}>
               Add Issue
             </Button>
           </DialogFooter>
