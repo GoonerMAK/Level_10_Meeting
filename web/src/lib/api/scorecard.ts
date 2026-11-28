@@ -33,7 +33,7 @@ export const replaceCell = (scorecard: Scorecard, measurableId: string, cell: Sc
 export function useUpdateScore(teamId: string) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ value, ...target }: ScoreTarget & { value: string }) =>
+    mutationFn: ({ value, ...target }: ScoreTarget & { value: string | null }) =>
       readData(api.PUT("/api/measurables/{measurable_id}/scores/{week_start}", { ...scorePath(target), body: { value } })),
     onSuccess: (cell, { measurableId }) => {
       queryClient.setQueryData<Scorecard>(queryKeys.teamData(teamId, "scorecard"), (scorecard) =>

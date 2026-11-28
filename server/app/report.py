@@ -36,7 +36,7 @@ async def build_report(session: AsyncSession, now: datetime) -> Report:
 
 async def team_report(session: AsyncSession, team_id: str, now: datetime) -> Report:
     clock = CompanyClock(now=now, timezone=await company_timezone(session, team_id))
-    todos = (await session.scalars(select(Todo).where(Todo.team_id == team_id))).all()
+    todos = (await session.scalars(select(Todo).where(Todo.team_id == team_id, Todo.deleted_at.is_(None)))).all()
     return {
         "measurable_status": await measurable_statuses(session, team_id, clock),
         "todo_completion": {

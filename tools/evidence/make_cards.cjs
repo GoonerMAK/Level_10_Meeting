@@ -175,6 +175,7 @@ async function meetingShots(browser) {
   const dana = await browserAs(browser, "Dana Diaz", "/teams/team_ops");
   const harper = await browserAs(browser, "Harper Hill", "/teams/team_ops");
   await dana.getByRole("button", { name: "Start meeting" }).click();
+  await dana.getByRole("dialog").getByRole("button", { name: "Start meeting" }).click();
   await dana.getByRole("heading", { level: 1, name: "Scorecard" }).waitFor();
   await harper.getByRole("link", { name: /Join meeting/ }).click();
   await harper.getByRole("heading", { level: 1, name: "Scorecard" }).waitFor();

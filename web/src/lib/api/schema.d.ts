@@ -188,8 +188,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Priority */
-        patch: operations["update_priority_api_issues__issue_id__patch"];
+        /** Update Issue */
+        patch: operations["update_issue_api_issues__issue_id__patch"];
         trace?: never;
     };
     "/api/issues/{issue_id}/solve": {
@@ -275,6 +275,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/todos/{todo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Todo */
+        delete: operations["delete_todo_api_todos__todo_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Todo */
+        patch: operations["update_todo_api_todos__todo_id__patch"];
         trace?: never;
     };
     "/api/teams/{team_id}/rocks": {
@@ -390,6 +408,23 @@ export interface paths {
         put?: never;
         /** Move To Next Section */
         post: operations["move_to_next_section_api_meetings__meeting_id__next_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/meetings/{meeting_id}/back": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Move To Previous Section */
+        post: operations["move_to_previous_section_api_meetings__meeting_id__back_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -579,6 +614,13 @@ export interface components {
              */
             week_start: string;
         };
+        /** IssueUpdate */
+        IssueUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Priority */
+            priority?: number | null;
+        };
         /** Me */
         Me: {
             /** Id */
@@ -697,10 +739,9 @@ export interface components {
         NextSection: {
             from_section: components["schemas"]["MeetingSection"];
         };
-        /** PriorityUpdate */
-        PriorityUpdate: {
-            /** Priority */
-            priority: number | null;
+        /** PreviousSection */
+        PreviousSection: {
+            from_section: components["schemas"]["MeetingSection"];
         };
         /** RatingUpdate */
         RatingUpdate: {
@@ -751,7 +792,7 @@ export interface components {
         /** ScoreUpdate */
         ScoreUpdate: {
             /** Value */
-            value: number | string;
+            value: number | string | null;
         };
         /** Scorecard */
         Scorecard: {
@@ -895,6 +936,15 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+        };
+        /** TodoUpdate */
+        TodoUpdate: {
+            /** Title */
+            title?: string | null;
+            /** Owner Id */
+            owner_id?: string | null;
+            /** Due Date */
+            due_date?: string | null;
         };
         /** UserChoice */
         UserChoice: {
@@ -1605,7 +1655,7 @@ export interface operations {
             };
         };
     };
-    update_priority_api_issues__issue_id__patch: {
+    update_issue_api_issues__issue_id__patch: {
         parameters: {
             query?: never;
             header?: never;
@@ -1616,7 +1666,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PriorityUpdate"];
+                "application/json": components["schemas"]["IssueUpdate"];
             };
         };
         responses: {
@@ -2143,6 +2193,177 @@ export interface operations {
             };
         };
     };
+    delete_todo_api_todos__todo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                todo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "unauthorized",
+                     *         "message": "Choose a user first"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Signed in, but this role can't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "forbidden",
+                     *         "message": "Observers can view this team but cannot change anything"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or on a team you can't open */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_found",
+                     *         "message": "Team not found"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    update_todo_api_todos__todo_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                todo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TodoUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodoOut"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "unauthorized",
+                     *         "message": "Choose a user first"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Signed in, but this role can't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "forbidden",
+                     *         "message": "Observers can view this team but cannot change anything"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or on a team you can't open */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_found",
+                     *         "message": "Team not found"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Some input is invalid; each bad field is listed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "invalid_input",
+                     *         "message": "Priority must be 1 to 5",
+                     *         "fields": [
+                     *           {
+                     *             "field": "priority",
+                     *             "message": "Priority must be 1 to 5"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
     read_rocks_api_teams__team_id__rocks_get: {
         parameters: {
             query?: never;
@@ -2551,6 +2772,123 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["NextSection"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeetingState"];
+                };
+            };
+            /** @description Not signed in */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "unauthorized",
+                     *         "message": "Choose a user first"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Signed in, but this role can't do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "forbidden",
+                     *         "message": "Observers can view this team but cannot change anything"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Not found, or on a team you can't open */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "not_found",
+                     *         "message": "Team not found"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Clashes with the current data */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "conflict",
+                     *         "message": "This Issue is already solved"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+            /** @description Some input is invalid; each bad field is listed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "invalid_input",
+                     *         "message": "Priority must be 1 to 5",
+                     *         "fields": [
+                     *           {
+                     *             "field": "priority",
+                     *             "message": "Priority must be 1 to 5"
+                     *           }
+                     *         ]
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["ErrorBody"];
+                };
+            };
+        };
+    };
+    move_to_previous_section_api_meetings__meeting_id__back_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                meeting_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviousSection"];
             };
         };
         responses: {

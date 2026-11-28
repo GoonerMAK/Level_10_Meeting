@@ -4,7 +4,7 @@ from app.core.error_docs import error_responses
 from app.db.session import DbSession
 from app.modules.auth.dependencies import SignedInUser
 from app.modules.meetings import service
-from app.modules.meetings.schemas import MeetingState, MeetingSummary, NextSection, RatingUpdate
+from app.modules.meetings.schemas import MeetingState, MeetingSummary, NextSection, PreviousSection, RatingUpdate
 
 router = APIRouter(tags=["meetings"])
 
@@ -49,6 +49,13 @@ async def move_to_next_section(
     meeting_id: str, body: NextSection, session: DbSession, current_user: SignedInUser
 ) -> MeetingState:
     return await service.move_to_next_section(session, current_user, meeting_id, body.from_section)
+
+
+@router.post("/meetings/{meeting_id}/back", responses=error_responses(401, 403, 404, 409, 422))
+async def move_to_previous_section(
+    meeting_id: str, body: PreviousSection, session: DbSession, current_user: SignedInUser
+) -> MeetingState:
+    return await service.move_to_previous_section(session, current_user, meeting_id, body.from_section)
 
 
 @router.post("/meetings/{meeting_id}/end", responses=error_responses(401, 403, 404, 409))

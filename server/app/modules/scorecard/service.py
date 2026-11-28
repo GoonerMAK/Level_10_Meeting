@@ -1,7 +1,7 @@
 from datetime import date
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -69,32 +69,44 @@ async def get_scorecard(session: AsyncSession, current_user: CurrentUser, team_i
     return Scorecard(weeks=weeks, current_week=clock.current_week, measurables=rows)
 
 
+def score_action(previous: Decimal | None, value: Decimal | None) -> AuditAction:
+    if previous is None:
+        return AuditAction.CREATED
+    if value is None:
+        return AuditAction.DELETED
+    return AuditAction.UPDATED
+
+
 async def set_score(
-    session: AsyncSession, current_user: CurrentUser, measurable_id: str, week_start: date, value: Decimal
+    session: AsyncSession, current_user: CurrentUser, measurable_id: str, week_start: date, value: Decimal | None
 ) -> ScoreCell:
     measurable = await get_changeable_measurable(session, current_user, measurable_id)
     clock = await company_clock(session, measurable.team_id)
     ensure_scorecard_week(clock, week_start)
     previous = await get_score_value(session, measurable_id, week_start)
-    statement = insert(Score).values(
-        measurable_id=measurable_id, week_start=week_start, value=value, updated_by_id=current_user.id
-    )
-    await session.execute(
-        statement.on_conflict_do_update(
-            index_elements=[Score.measurable_id, Score.week_start],
-            set_={"value": value, "updated_by_id": current_user.id, "updated_at": utc_now()},
+    if value is None:
+        await session.execute(delete(Score).where(Score.measurable_id == measurable_id, Score.week_start == week_start))
+    else:
+        statement = insert(Score).values(
+            measurable_id=measurable_id, week_start=week_start, value=value, updated_by_id=current_user.id
         )
-    )
-    record(
-        session,
-        user_id=current_user.id,
-        team_id=measurable.team_id,
-        entity=AuditEntity.SCORE,
-        entity_id=f"{measurable_id}:{week_start}",
-        label=score_issue_title(measurable.name, week_start, clock.today),
-        action=AuditAction.CREATED if previous is None else AuditAction.UPDATED,
-        changes=[("value", previous, value)],
-    )
+        await session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[Score.measurable_id, Score.week_start],
+                set_={"value": value, "updated_by_id": current_user.id, "updated_at": utc_now()},
+            )
+        )
+    if previous != value:
+        record(
+            session,
+            user_id=current_user.id,
+            team_id=measurable.team_id,
+            entity=AuditEntity.SCORE,
+            entity_id=f"{measurable_id}:{week_start}",
+            label=score_issue_title(measurable.name, week_start, clock.today),
+            action=score_action(previous, value),
+            changes=[("value", previous, value)],
+        )
     await session.commit()
     await publish_change(measurable.team_id, "scorecard")
     return score_cell(measurable, week_start, value, clock)

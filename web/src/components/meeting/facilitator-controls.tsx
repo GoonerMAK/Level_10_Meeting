@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -17,16 +17,31 @@ import {
 } from "@/components/ui/dialog";
 import type { MeetingState } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
-import { useEndMeeting, useNextSection } from "@/lib/api/meetings";
-import { nextSection, SECTION_LABELS, type MeetingSection } from "@/lib/meeting-clock";
+import { useBackSection, useEndMeeting, useNextSection } from "@/lib/api/meetings";
+import { nextSection, previousSection, SECTION_LABELS, type MeetingSection } from "@/lib/meeting-clock";
 
 export function FacilitatorControls({ meeting, section }: { meeting: MeetingState; section: MeetingSection }) {
   const nextSectionMutation = useNextSection(meeting.team_id);
+  const backSectionMutation = useBackSection(meeting.team_id);
   const following = nextSection(section);
+  const previous = previousSection(section);
   const showError = (error: unknown) => toast.error(errorMessage(error));
 
   return (
     <div className="flex items-center gap-2">
+      {previous && (
+        <Button
+          size="lg"
+          variant="ghost"
+          loading={backSectionMutation.isPending}
+          onClick={() =>
+            backSectionMutation.mutate({ meetingId: meeting.id, fromSection: section }, { onError: showError })
+          }
+        >
+          <ArrowLeft aria-hidden />
+          Back: {SECTION_LABELS[previous]}
+        </Button>
+      )}
       {following && (
         <Button
           size="lg"

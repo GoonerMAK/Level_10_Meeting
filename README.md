@@ -76,6 +76,7 @@ APP_NOW=2026-11-18T15:00:00Z tools/report.sh
 - **Sign-out** clears only the browser's cookie; a copied cookie works until it expires (7 days at most).
 - **Past summaries** are worked out when read, so later edits change them ([fix described](DECISIONS.md#5-keeping-past-summaries-unchanged-described-not-built)).
 - **Admins can open every team in every company**; fine for the one seeded company.
+- **A solved Issue can't be reopened**; the required note makes solving deliberate.
 - **Not built (bonus):** lost-update protection (last save wins), and Make it an Issue from a Rock or an overdue To-Do.
 
 ## AI tools

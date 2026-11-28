@@ -56,6 +56,16 @@ export const useNextSection = (teamId: string) =>
     ),
   );
 
+export const useBackSection = (teamId: string) =>
+  useMeetingMutation(teamId, ({ meetingId, fromSection }: { meetingId: string; fromSection: MeetingSection }) =>
+    readData(
+      api.POST("/api/meetings/{meeting_id}/back", {
+        params: { path: { meeting_id: meetingId } },
+        body: { from_section: fromSection },
+      }),
+    ),
+  );
+
 export const useMeetingSummary = (teamId: string, meetingId: string, stage: SummaryStage) =>
   useQuery({
     queryKey: queryKeys.meetingSummary(teamId, meetingId, stage),

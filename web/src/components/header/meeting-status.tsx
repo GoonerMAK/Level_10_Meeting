@@ -2,12 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { toast } from "sonner";
-
 import { useCurrentUser } from "@/components/auth/require-sign-in";
+import { StartMeetingButton } from "@/components/meeting/start-meeting-button";
 import { Button } from "@/components/ui/button";
-import { errorMessage } from "@/lib/api/errors";
-import { useStartMeeting } from "@/lib/api/meetings";
 import { useActiveMeeting } from "@/lib/api/teams";
 import { SECTION_LABELS } from "@/lib/meeting-clock";
 import { canChangeTeam } from "@/lib/permissions";
@@ -16,7 +13,6 @@ import { meetingPath } from "@/lib/routes";
 export function MeetingStatus({ teamId }: { teamId: string }) {
   const me = useCurrentUser();
   const meeting = useActiveMeeting(teamId);
-  const startMeeting = useStartMeeting(teamId);
   const router = useRouter();
   const pathname = usePathname();
 
@@ -43,15 +39,5 @@ export function MeetingStatus({ teamId }: { teamId: string }) {
     return null;
   }
 
-  const start = () =>
-    startMeeting.mutate(undefined, {
-      onSuccess: () => router.push(meetingPath(teamId)),
-      onError: (error) => toast.error(errorMessage(error)),
-    });
-
-  return (
-    <Button size="sm" onClick={start} loading={startMeeting.isPending}>
-      Start meeting
-    </Button>
-  );
+  return <StartMeetingButton teamId={teamId} size="sm" onStarted={() => router.push(meetingPath(teamId))} />;
 }

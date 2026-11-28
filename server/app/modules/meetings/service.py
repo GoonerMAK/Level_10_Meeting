@@ -8,7 +8,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app.calculations.meetings import AGENDA, meeting_rating, section_after, section_timer
+from app.calculations.meetings import AGENDA, meeting_rating, section_after, section_before, section_timer
 from app.calculations.scorecard import score_status
 from app.calculations.time import CompanyClock
 from app.core.clock import utc_now
@@ -152,6 +152,32 @@ async def move_to_next_section(
     if moved is not None:
         record_meeting(
             session, current_user, meeting.team_id, meeting_id, AuditAction.UPDATED, [("section", from_section, following)]
+        )
+    await session.commit()
+    if moved is None:
+        raise Conflict("The meeting has already moved on")
+    await publish_meeting(meeting.team_id, meeting_id)
+    return await meeting_state(session, await load_meeting(session, meeting_id))
+
+
+async def move_to_previous_section(
+    session: AsyncSession, current_user: CurrentUser, meeting_id: str, from_section: MeetingSection
+) -> MeetingState:
+    meeting = await get_facilitated_meeting(session, current_user, meeting_id)
+    if meeting.current_section is not from_section:
+        raise Conflict("The meeting has already moved on")
+    previous = section_before(from_section)
+    if previous is None:
+        raise Conflict("Scorecard is the first section")
+    moved = await session.scalar(
+        update(Meeting)
+        .where(Meeting.id == meeting_id, ACTIVE, Meeting.current_section == from_section)
+        .values(current_section=previous, section_started_at=func.greatest(utc_now(), Meeting.section_started_at))
+        .returning(Meeting.id)
+    )
+    if moved is not None:
+        record_meeting(
+            session, current_user, meeting.team_id, meeting_id, AuditAction.UPDATED, [("section", from_section, previous)]
         )
     await session.commit()
     if moved is None:
@@ -444,7 +470,11 @@ async def solved_during(session: AsyncSession, meeting: Meeting, until: datetime
 async def created_during(session: AsyncSession, meeting: Meeting, until: datetime) -> Sequence[Todo]:
     todos = await session.scalars(
         select(Todo)
-        .where(Todo.team_id == meeting.team_id, Todo.created_at.between(meeting.started_at, until))
+        .where(
+            Todo.team_id == meeting.team_id,
+            Todo.deleted_at.is_(None),
+            Todo.created_at.between(meeting.started_at, until),
+        )
         .options(selectinload(Todo.owner))
         .order_by(Todo.created_at, Todo.id)
     )

@@ -1,5 +1,6 @@
 from collections.abc import Sequence
 from datetime import date
+from typing import Any
 from uuid import uuid4
 
 from sqlalchemy import select
@@ -149,11 +150,18 @@ async def find_open_score_issue_id(session: AsyncSession, measurable_id: str, we
     )
 
 
-async def set_priority(session: AsyncSession, current_user: CurrentUser, issue_id: str, priority: int | None) -> Issue:
+async def update_issue(session: AsyncSession, current_user: CurrentUser, issue_id: str, fields: dict[str, Any]) -> Issue:
     issue = await get_changeable_open_issue(session, current_user, issue_id)
-    if issue.priority != priority:
-        record_issue(session, current_user, issue, AuditAction.UPDATED, [("priority", issue.priority, priority)])
-    issue.priority = priority
+    changes: list[Changed] = []
+    if "priority" in fields and fields["priority"] != issue.priority:
+        changes.append(("priority", issue.priority, fields["priority"]))
+        issue.priority = fields["priority"]
+    title = fields.get("title")
+    if title is not None and title != issue.title:
+        changes.append(("title", issue.title, title))
+        issue.title = title
+    if changes:
+        record_issue(session, current_user, issue, AuditAction.UPDATED, changes)
     await session.commit()
     await publish_change(issue.team_id, "issues")
     return await load_issue(session, issue_id)

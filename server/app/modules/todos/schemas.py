@@ -45,3 +45,9 @@ class TodoList(BaseModel):
 class TodoCreate(BaseModel):
     title: Title
     owner_id: str
+
+
+class TodoUpdate(BaseModel):
+    title: Title | None = None
+    owner_id: str | None = None
+    due_date: date | None = None

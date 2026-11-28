@@ -88,9 +88,7 @@ export function AddTodoForm({ issue }: { issue: Issue }) {
                   <SelectValue placeholder="Choose an owner" />
                 </SelectTrigger>
                 <SelectContent>
-                  {OWNER_GROUPS.map((group) => (
-                    <OwnerGroup key={group.label} label={group.label} owners={todoOwners.filter((owner) => owner.on_team === group.onTeam)} />
-                  ))}
+                  <TodoOwnerOptions owners={todoOwners} />
                 </SelectContent>
               </Select>
             )}
@@ -104,6 +102,12 @@ export function AddTodoForm({ issue }: { issue: Issue }) {
       </Button>
     </form>
   );
+}
+
+export function TodoOwnerOptions({ owners }: { owners: TodoOwner[] }) {
+  return OWNER_GROUPS.map((group) => (
+    <OwnerGroup key={group.label} label={group.label} owners={owners.filter((owner) => owner.on_team === group.onTeam)} />
+  ));
 }
 
 function OwnerGroup({ label, owners }: { label: string; owners: TodoOwner[] }) {

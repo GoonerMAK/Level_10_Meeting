@@ -7,6 +7,7 @@ FIELD_MESSAGES = {
     "resolution_note": "A note is required to solve an Issue, up to 2,000 characters",
     "value": "Score must be a number up to 11 digits, with up to 4 decimal places",
     "week_start": "Week must be a date, like 2026-11-02",
+    "due_date": "Due date must be a date, like 2026-11-20",
     "rating": "Rating must be 1 to 10",
     "owner_id": "Choose an owner",
     "user_id": "Choose a user to sign in as",

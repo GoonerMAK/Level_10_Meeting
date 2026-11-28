@@ -6,7 +6,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from app.calculations.issues import in_issue_order, score_issue_title
-from app.calculations.meetings import meeting_rating, section_after, section_timer
+from app.calculations.meetings import meeting_rating, section_after, section_before, section_timer
 from app.calculations.numbers import whole_percent
 from app.calculations.rocks import rock_progress, rock_status
 from app.calculations.scorecard import ScoreStatus, score_status
@@ -171,6 +171,9 @@ def test_the_agenda_runs_scorecard_then_ids_then_conclude():
     assert section_after(MeetingSection.SCORECARD) is MeetingSection.IDS
     assert section_after(MeetingSection.IDS) is MeetingSection.CONCLUDE
     assert section_after(MeetingSection.CONCLUDE) is None
+    assert section_before(MeetingSection.CONCLUDE) is MeetingSection.IDS
+    assert section_before(MeetingSection.IDS) is MeetingSection.SCORECARD
+    assert section_before(MeetingSection.SCORECARD) is None
 
 
 @pytest.mark.parametrize(

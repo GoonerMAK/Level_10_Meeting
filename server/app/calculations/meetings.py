@@ -33,6 +33,11 @@ def section_after(section: MeetingSection) -> MeetingSection | None:
     return AGENDA[position + 1] if position + 1 < len(AGENDA) else None
 
 
+def section_before(section: MeetingSection) -> MeetingSection | None:
+    position = AGENDA.index(section)
+    return AGENDA[position - 1] if position > 0 else None
+
+
 def section_timer(section: MeetingSection, started_at: datetime, now: datetime) -> SectionTimer:
     ends_at = started_at + SECTION_LENGTHS[section]
     return SectionTimer(ends_at=ends_at, over_time=now > ends_at)
