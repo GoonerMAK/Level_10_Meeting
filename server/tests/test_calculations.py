@@ -36,6 +36,15 @@ def test_clock_reads_weeks_and_quarter_in_company_time():
 
 
 @pytest.mark.parametrize(
+    ("month", "quarter"),
+    [(1, "Q1"), (3, "Q1"), (4, "Q2"), (6, "Q2"), (7, "Q3"), (9, "Q3"), (10, "Q4"), (12, "Q4")],
+)
+def test_quarter_follows_the_calendar_month(month, quarter):
+    clock = CompanyClock(now=datetime(2026, month, 15, 12, 0, tzinfo=UTC), timezone=CHICAGO)
+    assert clock.quarter == f"2026-{quarter}"
+
+
+@pytest.mark.parametrize(
     ("last_second", "monday", "week_before", "monday_midnight_utc"),
     [
         (datetime(2026, 11, 2, 5, 59, 59, tzinfo=UTC), date(2026, 11, 2), date(2026, 10, 26), datetime(2026, 11, 2, 6, tzinfo=UTC)),
@@ -65,7 +74,9 @@ def test_week_boundary_is_monday_midnight_in_company_time():
     ("goal", "score", "expected"),
     [
         ({"goal_type": GoalType.AT_LEAST, "goal_value": Decimal(10)}, Decimal(10), ScoreStatus.ON_TRACK),
+        ({"goal_type": GoalType.AT_LEAST, "goal_value": Decimal(10)}, Decimal(11), ScoreStatus.ON_TRACK),
         ({"goal_type": GoalType.AT_LEAST, "goal_value": Decimal(10)}, Decimal("9.99"), ScoreStatus.OFF_TRACK),
+        ({"goal_type": GoalType.AT_MOST, "goal_value": Decimal(5)}, Decimal(4), ScoreStatus.ON_TRACK),
         ({"goal_type": GoalType.AT_MOST, "goal_value": Decimal(5)}, Decimal(5), ScoreStatus.ON_TRACK),
         ({"goal_type": GoalType.AT_MOST, "goal_value": Decimal(5)}, Decimal("5.01"), ScoreStatus.OFF_TRACK),
         ({"goal_type": GoalType.BETWEEN, "goal_min": Decimal(2), "goal_max": Decimal(4)}, Decimal(2), ScoreStatus.ON_TRACK),
@@ -110,6 +121,19 @@ def test_completion_counts_done_after_due_week_as_not_done_and_rounds_half_up():
     completion = completion_for_week(todos, CLOSED_WEEK, CLOCK)
     assert completion is not None
     assert (completion.done, completion.rate_percent, completion.meets_target) == (1, 13, False)
+
+
+def test_completion_counts_todos_due_on_the_first_and_last_day_of_the_week():
+    done_at = datetime(2026, 11, 5, 15, 0, tzinfo=UTC)
+    todos = [
+        todo(date(2026, 11, 2), done_at=done_at),
+        todo(date(2026, 11, 8), done_at=done_at),
+        todo(date(2026, 11, 1), done_at=done_at),
+        todo(date(2026, 11, 9), done_at=done_at),
+    ]
+    completion = completion_for_week(todos, CLOSED_WEEK, CLOCK)
+    assert completion is not None
+    assert (completion.due, completion.done) == (2, 2)
 
 
 def test_week_with_no_todos_due_has_no_rate():
